@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, sim_badge, check_badge %}
+{% block title %}Run {{ run.id }}{% endblock %}
+{% block content %}
+<div id="run-body" {% if active %}hx-get="/runs/{{ run.id }}" hx-select="#run-body" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+<p class="muted"><a href="/experiments/{{ exp.id }}">← {{ exp.name }} (experiment {{ exp.id }})</a></p>
+<h1>Run {{ run.id }} {{ status_badge(run.status) }} {{ sim_badge(simulated) }}</h1>
+<p class="muted">{{ run.model }} · prompt {{ run.prompt_id }} · repetition {{ run.repetition }} · seed {{ run.seed }} · attempt {{ run.attempt }} of {{ run.max_attempts }}</p>
+
+{% if run.status == "failed" %}
+<div class="panel error" id="error-panel">
+  <h2 style="margin-top:0">{{ run.error_type }}</h2>
+  <p><strong>{{ run.error_message }}</strong></p>
+  {% if run.error_hint %}<p>Hint: {{ run.error_hint }}</p>{% endif %}
+  {% if run.error_trace %}<details><summary>Traceback</summary><pre>{{ run.error_trace }}</pre></details>{% endif %}
+</div>
+{% elif run.error_type %}
+<div class="panel warning">Last error before this attempt: <strong>{{ run.error_type }}</strong>: {{ run.error_message }}</div>
+{% endif %}
+{% if run.warning %}<div class="panel warning"><span class="badge warn">warning</span> {{ run.warning }}</div>{% endif %}
+
+<div class="grid-2">
+  <div>
+    <h2>Result</h2>
+    <dl class="facts">
+      <dt>Check</dt><dd>{{ check_badge(run.check_result) }}{% if expect %} <code>{{ expect | tojson }}</code>{% endif %}</dd>
+      <dt>Duration</dt><dd>{{ run.duration_ms | ms }}</dd>
+      <dt>Time to first token</dt><dd>{{ run.ttft_ms | ms }}</dd>
+      <dt>Model load</dt><dd>{{ run.load_ms | ms }}{% if run.cold_start %} (cold start){% endif %}</dd>
+      <dt>Tokens</dt><dd>{{ run.prompt_tokens if run.prompt_tokens is not none else "-" }} prompt, {{ run.gen_tokens if run.gen_tokens is not none else "-" }} generated</dd>
+      <dt>Generation</dt><dd>{{ run.gen_tps | number }} tokens/s</dd>
+      <dt>Model placement</dt><dd>{% if run.model_size_mb %}{{ run.model_vram_mb | mb }} of {{ run.model_size_mb | mb }} in GPU memory, {{ run.offload_share | pct(0) }} outside{% else %}-{% endif %}</dd>
+      <dt>Started</dt><dd>{{ run.started_at | short_ts }}{% if run.worker_id %} by {{ run.worker_id }}{% endif %}</dd>
+      <dt>Finished</dt><dd>{{ run.finished_at | short_ts }}</dd>
+    </dl>
+  </div>
+  <div>
+    <h2>Request</h2>
+    <dl class="facts">
+      <dt>Parameters</dt><dd><code>{{ params | tojson }}</code></dd>
+      {% if run.system_prompt %}<dt>System</dt><dd>{{ run.system_prompt }}</dd>{% endif %}
+      <dt>Prompt</dt><dd>{{ run.prompt_text }}</dd>
+      <dt>Timeout</dt><dd>{{ run.timeout_s }} s</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>Answer</h2>
+{% if run.answer is not none %}<pre>{{ run.answer }}</pre>{% else %}<p class="muted">No answer.</p>{% endif %}
+{% if run.reasoning %}<details><summary>Reasoning ({{ run.reasoning | length }} characters)</summary><pre>{{ run.reasoning }}</pre></details>{% endif %}
+
+<h2>Resources</h2>
+{% if run.gpu_metrics == 0 %}<div class="panel warning"><span class="badge warn">GPU metrics unavailable</span> NVML could not be read; CPU and RAM were still sampled.</div>{% endif %}
+<p class="chart-note">Device-level GPU: values include every process on the GPU, not only this run.{% if simulated %} Values are simulated.{% endif %}
+{% if baseline %} Before the run: GPU {{ baseline.gpu_util | number(0) }}%, {{ baseline.gpu_mem_mb | mb }}; host RAM {{ baseline.ram_mb | mb }}.{% endif %}</p>
+<div class="grid-2">
+  <div><h3>GPU memory and host RAM</h3>{{ memory }}</div>
+  <div><h3>GPU and CPU utilisation</h3>{{ util }}</div>
+</div>
+<p class="chart-note">Peaks: GPU memory {{ run.gpu_mem_peak_mb | mb }}, host RAM {{ run.ram_peak_mb | mb }}; means: GPU {{ run.gpu_util_mean | number(0) }}%, CPU {{ run.cpu_mean | number(0) }}%. {{ samples | length }} samples.</p>
+
+<h2>Events</h2>
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Event</th><th>Message</th></tr></thead>
+  <tbody>{% for e in events %}
+    <tr><td>{{ e.ts | short_ts }}</td><td><code>{{ e.kind }}</code></td><td>{{ e.message }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% endblock %}

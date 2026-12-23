@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sim_badge %}
+{% block content %}
+<h1>Experiments {{ sim_badge(simulated) }}</h1>
+<form class="filters" method="get" action="/">
+  <label>Status
+    <select name="status">
+      <option value="">any</option>
+      {% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s | replace("_", " ") }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Name <input type="search" name="q" value="{{ q }}" placeholder="contains"></label>
+  <button type="submit">Filter</button>
+  {% if status or q %}<a href="/">Clear</a>{% endif %}
+</form>
+
+{% if rows %}
+<form method="get" action="/compare">
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th>Compare</th><th class="num">ID</th><th>Name</th><th>Status and runs</th><th>Submitted</th><th class="num">Duration</th><th>Config</th><th>Rerun of</th></tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}{% set exp = row.exp %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ exp.id }}" aria-label="Compare experiment {{ exp.id }}"></td>
+        <td class="num"><a href="/experiments/{{ exp.id }}">{{ exp.id }}</a></td>
+        <td><a href="/experiments/{{ exp.id }}">{{ exp.name }}</a> {{ sim_badge(simulated) }}
+          {% if exp.description %}<div class="muted">{{ exp.description }}</div>{% endif %}</td>
+        {% with counts = row.counts %}{% include "_exp_status.html" %}{% endwith %}
+        <td>{{ exp.created_at | short_ts }}</td>
+        <td class="num">{{ exp_span(exp) }}</td>
+        <td><code>{{ exp.config_hash[:12] }}</code></td>
+        <td>{% if exp.parent_id %}<a href="/experiments/{{ exp.parent_id }}">{{ exp.parent_id }}</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions"><button type="submit" class="primary">Compare selected (2 to 4)</button></div>
+</form>
+{% else %}
+<div class="panel info">
+  No experiments{% if status or q %} match the filter{% endif %}.
+  Submit one on <a href="/experiments/new">New experiment</a>, with <code>mrp submit FILE</code>{% if simulated %}, or run <code>mrp demo</code>{% endif %}.
+</div>
+{% endif %}
+
+{% include "_workers.html" %}
+{% endblock %}

@@ -1,0 +1,28 @@
+# D3 of the demo: one model per failure kind.
+#   sim/flaky-8b    attempt 1 fails with backend_unavailable, the retry succeeds
+#   sim/stalled-8b  accepts the request and never answers: timeout, retry, timeout
+#   sim/huge-120b   70 GB, more than GPU and host memory together: out_of_memory
+#   sim/missing     not in the simulated catalogue: model_not_found
+name: failure-investigation
+description: Retries, timeouts, out-of-memory and missing models in the simulator.
+models:
+  - sim/flaky-8b
+  - sim/stalled-8b
+  - sim/huge-120b
+  - sim/missing
+system_prompt: You are a precise assistant. Follow the requested answer format exactly.
+prompts:
+  - id: arithmetic
+    text: What is 17 * 23? Answer with the number only.
+    expect: {contains: "391"}
+  - id: fact
+    text: What is the capital city of Australia? Answer with one word.
+    expect: {regex: "(?i)\\bcanberra\\b"}
+parameters:
+  temperature: 0
+  seed: 42
+  max_tokens: 256
+  num_ctx: 4096
+repetitions: 1
+timeout_s: 10
+max_attempts: 2

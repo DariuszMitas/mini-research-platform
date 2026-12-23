@@ -1,0 +1,14 @@
+{
+  "model": "mistral-small3.2",
+  "system": "You are a precise assistant. Follow the requested answer format exactly.",
+  "prompt": "What is 17 * 23? Answer with the number only.",
+  "stream": true,
+  "think": false,
+  "keep_alive": "30s",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_predict": 32,
+    "num_ctx": 4096
+  }
+}

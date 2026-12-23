@@ -1,0 +1,106 @@
+{
+  "models": [
+    {
+      "name": "hf.co/KarLexAI/Qwen4-35B-A3B-GGUF:IQ1_M",
+      "model": "hf.co/KarLexAI/Qwen4-35B-A3B-GGUF:IQ1_M",
+      "modified_at": "2026-12-16T07:50:54.764301254Z",
+      "size": 21268906413,
+      "digest": "6bb7fabd1717617de0a1423ac23d544bccfe6e4df1a691d1498e25b308199d02",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen4exp",
+        "families": [
+          "qwen4exp"
+        ],
+        "parameter_size": "55.5B",
+        "quantization_level": "IQ2_M",
+        "context_length": 1048576,
+        "embedding_length": 2048,
+        "runner": "ggml"
+      },
+      "capabilities": [
+        "tools",
+        "thinking",
+        "completion",
+        "vision"
+      ]
+    },
+    {
+      "name": "qwen4:35b-a3b-q4_K_M",
+      "model": "qwen4:35b-a3b-q4_K_M",
+      "modified_at": "2026-12-15T05:19:25.67248872Z",
+      "size": 36981025364,
+      "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+      "details": {
+        "parent_model": "qwen4-35b-a3b-q4_K_M.gguf",
+        "format": "gguf",
+        "family": "qwen4exp",
+        "families": [
+          "qwen4exp"
+        ],
+        "parameter_size": "56.4B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 1048576,
+        "embedding_length": 2048,
+        "runner": "llamacpp"
+      },
+      "capabilities": [
+        "completion",
+        "vision",
+        "tools",
+        "thinking"
+      ]
+    },
+    {
+      "name": "mistral-small3.2:latest",
+      "model": "mistral-small3.2:latest",
+      "modified_at": "2026-09-16T20:22:58.406530025Z",
+      "size": 15177384862,
+      "digest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "mistral3",
+        "families": [
+          "mistral3"
+        ],
+        "parameter_size": "24.0B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 131072,
+        "embedding_length": 5120,
+        "runner": "ggml"
+      },
+      "capabilities": [
+        "completion",
+        "vision",
+        "tools"
+      ]
+    },
+    {
+      "name": "gpt-oss:20b",
+      "model": "gpt-oss:20b",
+      "modified_at": "2026-09-07T07:10:15.004478741Z",
+      "size": 13793441244,
+      "digest": "17052f91a42e97930aa6e28a6c6c06a983e6a58dbb00434885a0cf5313e376f7",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "gptoss",
+        "families": [
+          "gptoss"
+        ],
+        "parameter_size": "20.9B",
+        "quantization_level": "MXFP4",
+        "context_length": 131072,
+        "embedding_length": 2880,
+        "runner": "ggml"
+      },
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
+    }
+  ]
+}

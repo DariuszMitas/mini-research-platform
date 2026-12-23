@@ -1,0 +1,19 @@
+{% macro status_badge(status) -%}
+<span class="badge {{ status }}">{{ status | replace("_", " ") }}</span>
+{%- endmacro %}
+
+{% macro sim_badge(simulated) -%}
+{% if simulated %}<span class="badge sim" title="Results come from the deterministic simulator, not from real models">SIMULATED</span>{% endif %}
+{%- endmacro %}
+
+{% macro check_badge(result) -%}
+{% if result %}<span class="badge {{ result }}">{{ result }}</span>{% else %}<span class="muted">-</span>{% endif %}
+{%- endmacro %}
+
+{% macro progress(counts, total) -%}
+<div class="progress" role="img" aria-label="{{ counts | counts }}">
+  {% for s in ["succeeded", "failed", "cancelled", "running"] %}
+    {% if counts.get(s) %}<span class="p-{{ s }}" style="width: {{ 100 * counts[s] / total }}%"></span>{% endif %}
+  {% endfor %}
+</div>
+{%- endmacro %}

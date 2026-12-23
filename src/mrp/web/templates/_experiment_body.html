@@ -1,0 +1,210 @@
+{% from "_macros.html" import status_badge, sim_badge, check_badge, progress %}
+<div id="exp-body"
+  {% if active %}hx-get="/experiments/{{ exp.id }}/body{% if model %}?model={{ model | urlencode }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+
+<h1>{{ exp.name }} {{ status_badge(exp.status) }} {{ sim_badge(simulated) }}</h1>
+<p class="muted">
+  Experiment {{ exp.id }} · {{ exp.mode }} mode · config <code title="{{ exp.config_hash }}">{{ exp.config_hash[:12] }}</code>
+  · submitted {{ exp.created_at | short_ts }} · duration {{ exp_span(exp) }}
+</p>
+{% if exp.description %}<p>{{ exp.description }}</p>{% endif %}
+{% if parent or reruns %}
+<p class="lineage">
+  {% if parent %}Rerun of <a href="/experiments/{{ parent.id }}">experiment {{ parent.id }} ({{ parent.name }})</a>.{% endif %}
+  {% if reruns %}Reruns: {% for r in reruns %}<a href="/experiments/{{ r.id }}">experiment {{ r.id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}
+</p>
+{% endif %}
+
+<div class="actions">
+  <form method="post" action="/experiments/{{ exp.id }}/rerun"><button type="submit">Rerun from snapshot</button></form>
+  {% if active %}<form method="post" action="/experiments/{{ exp.id }}/cancel"><button type="submit">Cancel</button></form>{% endif %}
+  {% if parent %}<a class="button" href="/compare?ids={{ parent.id }}&amp;ids={{ exp.id }}">Compare with original</a>{% endif %}
+  <a class="button" href="/api/experiments/{{ exp.id }}/runs?format=csv">Export CSV</a>
+  <a class="button" href="/api/experiments/{{ exp.id }}/runs?format=json">Export JSON</a>
+</div>
+
+<div class="panel">
+  <strong>{{ exp.run_total }} {{ "run" if exp.run_total == 1 else "runs" }}:</strong> {{ counts | counts }}
+  {{ progress(counts, exp.run_total) }}
+</div>
+
+{% if failures %}
+<div class="panel error" id="failures">
+  <strong>{{ counts.get("failed", 0) }} failed {{ "run" if counts.get("failed", 0) == 1 else "runs" }}</strong>
+  <table>
+    <thead><tr><th>Error type</th><th>Model</th><th class="num">Runs</th><th>First run</th><th>Hint</th></tr></thead>
+    <tbody>{% for f in failures %}
+      <tr><td><span class="badge failed">{{ f.error_type }}</span></td><td class="nowrap">{{ f.model }}</td><td class="num">{{ f.count }}</td>
+        <td><a href="/runs/{{ f.run_id }}">run {{ f.run_id }}</a></td><td>{{ f.hint or "" }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if warned %}
+<div class="panel warning"><span class="badge warn">warning</span>
+  {{ warned }} of {{ view.runs | length }} runs started while the GPU was busy or another model was loaded; their measurements may include other workloads. See the warning column below.
+</div>
+{% endif %}
+
+{% if repro %}
+<h2>Reproducibility against experiment {{ repro.original_id }}</h2>
+<div class="panel {% if repro.drift %}warning{% else %}info{% endif %}">
+  {% if repro.drift %}
+    <span class="badge warn">environment drift</span>
+    <ul>{% for d in repro.drift %}<li>{{ d.field }}: <code>{{ d.old }}</code> → <code>{{ d.new }}</code></li>{% endfor %}</ul>
+  {% else %}
+    No environment drift: same model digests, server version, GPU and driver.
+  {% endif %}
+  {% if repro.agreement.matched %}
+    <p><strong>{{ repro.agreement.share | pct }}</strong> identical answers ({{ repro.agreement.identical }} of {{ repro.agreement.matched }} matched runs).</p>
+    {% if repro.agreement.differing %}
+    <p>Different answers:</p>
+    <ul>{% for d in repro.agreement.differing %}
+      <li>{{ d.model }}, {{ d.prompt_id }}, repetition {{ d.repetition }}: <a href="/runs/{{ d.run_a }}">run {{ d.run_a }}</a> vs <a href="/runs/{{ d.run_b }}">run {{ d.run_b }}</a></li>
+    {% endfor %}</ul>
+    {% endif %}
+  {% else %}
+    <p class="muted">No matched runs have finished in both experiments yet.</p>
+  {% endif %}
+  <table>
+    <thead><tr><th>Model</th><th class="num">Pass rate change</th><th class="num">Tokens/s change</th></tr></thead>
+    <tbody>{% for title, d in repro.deltas.items() %}
+      <tr><td>{{ title }}</td>
+        <td class="num">{{ d.pass_rate | signed_pct_points if d else "-" }}</td>
+        <td class="num">{% if d %}{{ d.gen_tps | signed }} ({{ d.gen_tps_pct | signed }}%){% else %}-{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Summary per model</h2>
+<p class="muted">Pass rate counts runs with a check; latency medians leave out cold starts, whose load time is shown separately.</p>
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th>Model</th><th class="num">Succeeded</th><th class="num">Failed</th><th class="num">Pass rate</th>
+    <th class="num">TTFT</th><th class="num">Duration</th><th class="num">Tokens/s</th><th class="num">Cold load</th>
+    <th class="num">GPU peak</th><th class="num">RAM peak</th><th class="num">CPU mean</th><th class="num">Outside GPU</th><th>Quant. / runner</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="nowrap">{{ r.title }}</td><td class="num">{{ r.succeeded }}/{{ r.runs }}</td><td class="num">{{ r.failed }}</td>
+      <td class="num">{{ r.pass_rate | pct }}{% if r.checked %} <span class="muted">({{ r.passed }}/{{ r.checked }})</span>{% endif %}</td>
+      <td class="num">{{ r.ttft_median_ms | ms }}</td><td class="num">{{ r.duration_median_ms | ms }}</td>
+      <td class="num">{{ r.gen_tps_median | number }}</td><td class="num">{{ r.cold_load_median_ms | ms }}</td>
+      <td class="num">{{ r.gpu_mem_peak_mb | mb }}</td><td class="num">{{ r.ram_peak_mb | mb }}</td>
+      <td class="num">{{ r.cpu_mean | number }}{% if r.cpu_mean is not none %}%{% endif %}</td>
+      <td class="num">{{ r.offload_share | pct(0) }}</td><td class="nowrap">{{ r.quantization or "-" }}{% if r.runner %}<div class="muted small">{{ r.runner }}</div>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if tps_chart or pass_chart %}
+<div class="grid-2">
+  {% if tps_chart %}<div><h3>Median generation tokens per second</h3>{{ tps_chart }}</div>{% endif %}
+  {% if pass_chart %}<div><h3>Pass rate</h3>{{ pass_chart }}</div>{% endif %}
+</div>
+{% endif %}
+
+<h2>Resources over time</h2>
+<p class="filters">
+  Runs of:
+  <a href="/experiments/{{ exp.id }}"{% if not model %} aria-current="true"><strong>all models</strong>{% else %}>all models{% endif %}</a>
+  {% for m in models %} · <a href="/experiments/{{ exp.id }}?model={{ m | urlencode }}"{% if m == model %} aria-current="true"><strong>{{ m }}</strong>{% else %}>{{ m }}{% endif %}</a>{% endfor %}
+</p>
+<div class="grid-2">
+  <div><h3>GPU memory and host RAM</h3>{{ resources.memory }}</div>
+  <div><h3>GPU and CPU utilisation</h3>{{ resources.util }}</div>
+</div>
+<p class="chart-note">{{ resources.runs }} runs placed end to end. GPU values are device-level: they include every process on the GPU.{% if simulated %} Values are simulated.{% endif %}</p>
+
+{% if has_checks %}
+<h2>Prompts by model</h2>
+<div class="scroll">
+<table class="matrix">
+  <thead><tr><th>Prompt</th>{% for col in matrix.columns %}<th>{{ col.title }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for p in matrix.prompts %}
+    <tr><td>{{ p }}</td>
+    {% for col in matrix.columns %}{% set cell = matrix.cell(p, col) %}
+      <td>{% if cell %}
+        <span class="cell-text">{{ cell.text }}</span>{% if cell.failed %} <span class="muted">({{ cell.failed }} failed)</span>{% endif %}
+        {% if cell.answer_start %}<div class="answer">{{ cell.answer_start }}</div>{% endif %}
+        <div>{% for rid in cell.run_ids %}<a href="/runs/{{ rid }}">#{{ rid }}</a> {% endfor %}</div>
+      {% else %}<span class="muted">-</span>{% endif %}</td>
+    {% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<h2>Runs</h2>
+<details class="runs" {% if view.runs | length <= 30 or active %}open{% endif %}>
+<summary>{{ view.runs | length }} runs{% if view.runs | length > 30 %} (click to show){% endif %}</summary>
+<div class="scroll">
+<table>
+  <thead><tr><th class="num">Run</th><th>Model</th><th>Prompt</th><th>Parameters</th><th class="num">Rep</th><th class="num">Seed</th><th>Status</th><th class="num">Attempt</th><th>Check</th><th class="num">Duration</th><th class="num">TTFT</th><th class="num">Tokens/s</th><th>Cold</th><th>Warning</th></tr></thead>
+  <tbody>
+  {% for r in view.runs %}
+    <tr>
+      <td class="num"><a href="/runs/{{ r.id }}">{{ r.id }}</a></td>
+      <td class="nowrap">{{ r.model }}</td><td>{{ r.prompt_id }}</td><td>{{ labels[r.id] or "-" }}</td>
+      <td class="num">{{ r.repetition }}</td><td class="num">{{ r.seed }}</td>
+      <td>{{ status_badge(r.status) }}{% if r.error_type %} <span class="muted">{{ r.error_type }}</span>{% endif %}</td>
+      <td class="num">{{ r.attempt }}</td><td>{{ check_badge(r.check_result) }}</td>
+      <td class="num">{{ r.duration_ms | ms }}</td><td class="num">{{ r.ttft_ms | ms }}</td><td class="num">{{ r.gen_tps | number }}</td>
+      <td>{% if r.cold_start %}cold{% endif %}</td>
+      <td>{% if r.warning %}<span class="badge warn" title="{{ r.warning }}">busy</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</details>
+
+<div class="grid-2">
+  <div>
+    <h2>Configuration</h2>
+    <pre>{{ exp.config_yaml }}</pre>
+  </div>
+  <div>
+    <h2>Environment fingerprint</h2>
+    {% if fingerprint %}
+    <dl class="facts">
+      <dt>Captured</dt><dd>{{ fingerprint.captured_at | short_ts }}</dd>
+      <dt>Server</dt><dd>{{ fingerprint.server.server or "-" }} {{ fingerprint.server.version or "" }}{% if fingerprint.server.url and fingerprint.server.url != "simulator" %} at {{ fingerprint.server.url }}{% endif %}</dd>
+      <dt>GPU</dt><dd>{{ fingerprint.hardware.gpu_name or "unavailable" }}{% if fingerprint.hardware.gpu_driver %}, driver {{ fingerprint.hardware.gpu_driver }}{% endif %}{% if fingerprint.hardware.gpu_mem_total_mb %}, {{ fingerprint.hardware.gpu_mem_total_mb | mb }}{% endif %}</dd>
+      <dt>Host RAM</dt><dd>{{ fingerprint.hardware.ram_total_mb | mb }}</dd>
+      <dt>Platform</dt><dd>mrp {{ fingerprint.platform.version }}{% if fingerprint.platform.revision %} ({{ fingerprint.platform.revision }}){% endif %}, Python {{ fingerprint.python }}</dd>
+      <dt>OS</dt><dd>{{ fingerprint.os }}</dd>
+    </dl>
+    <table>
+      <thead><tr><th>Model tag</th><th>Digest</th><th>Quantization (reported)</th><th>Parameters</th><th class="num">Size</th><th>Runner</th></tr></thead>
+      <tbody>{% for name, m in fingerprint.models.items() %}
+        <tr><td class="nowrap">{{ m.tag }}</td>
+        {% if m.installed %}
+          <td><code title="{{ m.digest }}">{{ (m.digest or "")[:12] }}</code></td><td>{{ m.quantization or "-" }}</td><td>{{ m.parameter_size or "-" }}</td><td class="num">{{ m.size_mb | mb }}</td><td>{{ m.runner or "-" }}</td>
+        {% else %}<td colspan="5" class="muted">not installed</td>{% endif %}</tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}
+    <p class="muted">Recorded when the first run starts.</p>
+    {% endif %}
+  </div>
+</div>
+
+<h2>Timeline</h2>
+<div class="timeline scroll">
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Run</th><th>Event</th></tr></thead>
+  <tbody>{% for e in events %}
+    <tr><td>{{ e.ts | short_ts }}</td><td>{% if e.run_id %}<a href="/runs/{{ e.run_id }}">#{{ e.run_id }}</a>{% endif %}</td><td>{{ e.message }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+</div>

@@ -1,0 +1,4 @@
+{"model":"mistral-small3.2","created_at":"2026-12-21T16:56:03.515439133Z","response":"3","done":false}
+{"model":"mistral-small3.2","created_at":"2026-12-21T16:56:04.857956637Z","response":"9","done":false}
+{"model":"mistral-small3.2","created_at":"2026-12-21T16:56:04.875369913Z","response":"1","done":false}
+{"model":"mistral-small3.2","created_at":"2026-12-21T16:56:04.892438306Z","response":"","done":true,"done_reason":"stop","context":[17,4568,1584,1261,25399,27089,1046,50856,1278,24130,4832,8174,10693,1046,18,3,7493,1395,1032,1049,1055,1364,1032,1050,1051,1063,3450,1454,1278,2782,2342,1046,4,1051,1057,1049],"total_duration":27068802103,"load_duration":19940699293,"prompt_eval_count":34,"prompt_eval_cached_count":0,"prompt_eval_duration":5738491000,"eval_count":4,"eval_duration":1376171000}

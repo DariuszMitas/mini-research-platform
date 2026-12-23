@@ -1,0 +1,7 @@
+{
+  "constructed": true,
+  "status": 500,
+  "body": {
+    "error": "model requires more system memory (36.4 GiB) than is available (22.1 GiB)"
+  }
+}

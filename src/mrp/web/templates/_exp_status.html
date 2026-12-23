@@ -1,0 +1,7 @@
+{% from "_macros.html" import status_badge, progress %}
+<td id="exp-status-{{ exp.id }}"
+    {% if exp.status in ACTIVE %}hx-get="/fragments/experiments/{{ exp.id }}/row" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {{ status_badge(exp.status) }}
+  <div class="muted">{{ counts | counts }}</div>
+  {{ progress(counts, exp.run_total) }}
+</td>

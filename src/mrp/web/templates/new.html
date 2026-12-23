@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sim_badge %}
+{% block title %}New experiment{% endblock %}
+{% block content %}
+<h1>New experiment {{ sim_badge(simulated) }}</h1>
+{% if examples %}
+<p>Start from an example:
+  {% for name in examples %}<a href="/experiments/new?example={{ name }}"{% if name == chosen %} aria-current="true"{% endif %}>{% if name == chosen %}<strong>{{ name }}</strong>{% else %}{{ name }}{% endif %}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+</p>
+{% endif %}
+{% if errors %}
+<div class="panel error" id="errors">
+  <strong>The experiment is not valid ({{ errors | length }} {{ "problem" if errors | length == 1 else "problems" }}):</strong>
+  <ul>{% for e in errors %}<li><code>{{ e.path or "experiment" }}</code>{% if e.line %} (line {{ e.line }}){% endif %}: {{ e.message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<form method="post" action="/experiments/new">
+  <label for="yaml" class="muted">Experiment definition (YAML). Models in {{ mode }} mode{% if simulated %} are simulated: <code>sim/small-8b</code>, <code>sim/medium-24b</code>, <code>sim/moe-35b-q1</code>, <code>sim/moe-35b-q4</code>{% else %} are Ollama tags{% endif %}.</label>
+  <textarea id="yaml" name="yaml" spellcheck="false">{{ text }}</textarea>
+  <div class="actions"><button type="submit" class="primary">Submit</button></div>
+</form>
+{% endblock %}

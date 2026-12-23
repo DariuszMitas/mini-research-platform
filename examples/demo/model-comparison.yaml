@@ -1,0 +1,48 @@
+# D1 of the demo: four simulated models on the shared prompt set.
+# sim/moe-35b-q1 fits in the simulated 24 GB GPU; sim/moe-35b-q4 does not and is
+# partly offloaded to the CPU. Mirrors examples/real/model-comparison.yaml.
+name: model-comparison
+description: Four simulated models on six prompts, temperature 0, three repetitions.
+models:
+  - sim/small-8b
+  - sim/medium-24b
+  - sim/moe-35b-q1
+  - sim/moe-35b-q4
+system_prompt: You are a precise assistant. Follow the requested answer format exactly.
+prompts:
+  - id: arithmetic
+    text: What is 17 * 23? Answer with the number only.
+    expect: {contains: "391"}
+  - id: fact
+    text: What is the capital city of Australia? Answer with one word.
+    expect: {regex: "(?i)\\bcanberra\\b"}
+  - id: date-extraction
+    text: >-
+      Extract the date from this sentence and return it in ISO 8601 format
+      (YYYY-MM-DD) only: "The meeting was moved to 3 March 2025."
+    expect: {contains: "2025-03-03"}
+  - id: time-reasoning
+    text: >-
+      A train leaves at 14:40 and the journey takes 2 hours and 35 minutes.
+      At what time does it arrive? Answer in HH:MM format only.
+    expect: {contains: "17:15"}
+  - id: json-format
+    text: >-
+      Return only a JSON object with the keys "name" and "age" for this
+      sentence: "Anna is 31 years old."
+    expect: {regex: "\"age\"\\s*:\\s*31\\b"}
+  - id: summary
+    text: >-
+      Summarise the following paragraph in one sentence: "Ollama runs large
+      language models on a local machine. It loads quantized model files into
+      GPU memory when they fit and offloads the remaining layers to the CPU
+      when the GPU is too small. A local HTTP API lets other programs send
+      prompts and receive generated text."
+parameters:
+  temperature: 0
+  seed: 42
+  max_tokens: 256
+  num_ctx: 4096
+repetitions: 3
+timeout_s: 300
+max_attempts: 2

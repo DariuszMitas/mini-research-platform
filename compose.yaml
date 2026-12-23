@@ -1,0 +1,16 @@
+# Demo mode in a container: `docker compose up -d`, then open http://127.0.0.1:8000/.
+# MRP_BIND and MRP_PORT choose the host address and port; MRP_REVISION labels the build.
+services:
+  mrp:
+    build:
+      context: .
+      target: runtime
+      args:
+        MRP_REVISION: ${MRP_REVISION:-}
+    image: mini-research-platform:demo
+    command: ["mrp", "demo"]
+    ports:
+      - "${MRP_BIND:-127.0.0.1}:${MRP_PORT:-8000}:8000"
+    environment:
+      MRP_DEMO_SPEED: ${MRP_DEMO_SPEED:-0.5}
+    restart: unless-stopped

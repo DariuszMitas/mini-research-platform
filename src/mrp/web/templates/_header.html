@@ -1,0 +1,18 @@
+<div class="status-strip" id="status-strip" hx-get="/fragments/header" hx-trigger="every 2s" hx-swap="outerHTML">
+  {% if header.mode == "demo" %}
+    <span class="badge sim" title="Demo mode: deterministic simulator, no GPU">DEMO</span>
+  {% else %}
+    <span class="badge real">REAL</span>
+  {% endif %}
+  <span>Worker
+    {% if header.workers_online %}<span class="badge online">online</span>
+    {% else %}<span class="badge offline">offline</span>{% endif %}
+  </span>
+  <span>Queue <strong>{{ header.queued }}</strong> queued, <strong>{{ header.running }}</strong> running</span>
+  <span>GPU
+    {% if header.gpu %}
+      <strong>{{ header.gpu.util | number(0) }}%</strong>, <strong>{{ header.gpu.mem_mb | mb }}</strong>{% if header.mode == "demo" %} (simulated){% endif %}
+    {% elif header.mode == "demo" %}idle (simulated)
+    {% else %}metrics unavailable{% endif %}
+  </span>
+</div>

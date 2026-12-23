@@ -1,0 +1,34 @@
+schema: spec-driven
+
+context: |
+  Portfolio demonstrator for a research platform engineering application.
+  The brief is mini-research-project-OpenSpec.md in the repository root.
+  Write all OpenSpec artifacts, code, UI and documentation in English.
+  Implementation budget: 3-4 days for one engineer with an AI coding agent.
+  Python is the primary language. No paid or external services. No GPU needed in demo mode.
+  The development machine has one RTX 4090 (24 GB VRAM), 30 GB host RAM and an Ollama
+  server shared with other agents: send one request at a time, never pull, delete or
+  reconfigure models or the server; per-request options only (num_ctx, think, keep_alive).
+  Out of scope: authentication and roles, multi-node scheduling, Kubernetes,
+  Prometheus/Grafana, LLM-as-judge, prompt datasets from files, model download,
+  PostgreSQL, vLLM.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Keep it under 600 words.
+  specs:
+    - Every requirement maps to a functional requirement or execution mode in the brief.
+    - Scenarios name concrete values (model names, statuses, error types) so tests can follow them.
+  design:
+    - For each key decision, give the rationale and the alternative that was rejected.
+    - Name the risks that come from the shared GPU and the shared Ollama server.
+  tasks:
+    - Each task ends with how it is verified.
+    - Tasks are small enough to finish in about two hours.
+
+operations:
+  apply:
+    guidance:
+      - Tick a task only after its verification has passed.
+      - When a decision changes during implementation, update design.md or the spec first.

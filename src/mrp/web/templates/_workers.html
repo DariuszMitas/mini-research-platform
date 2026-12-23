@@ -1,0 +1,20 @@
+<section id="workers" hx-get="/fragments/workers" hx-trigger="every 2s" hx-swap="outerHTML">
+  <h2>Workers</h2>
+  {% if header.workers %}
+  <table>
+    <thead><tr><th>Worker</th><th>State</th><th>Current run</th><th class="num">Last heartbeat</th></tr></thead>
+    <tbody>
+    {% for w in header.workers %}
+      <tr>
+        <td><code>{{ w.id }}</code></td>
+        <td>{% if w.online %}<span class="badge online">online</span>{% else %}<span class="badge offline">offline</span>{% endif %}</td>
+        <td>{% if w.run_id %}<a href="/runs/{{ w.run_id }}">run {{ w.run_id }}</a>{% else %}<span class="muted">idle</span>{% endif %}</td>
+        <td class="num">{{ w.age_s }} s ago</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No worker is registered. Start one with <code>mrp worker</code>{% if simulated %} or <code>mrp demo</code>{% endif %}.</p>
+  {% endif %}
+</section>

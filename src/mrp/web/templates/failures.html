@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sim_badge %}
+{% block title %}Failures{% endblock %}
+{% block content %}
+<h1>Failures {{ sim_badge(simulated) }}</h1>
+<p class="muted">Failed runs grouped by error type and model, most frequent first.</p>
+{% if groups %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Error type</th><th>Model</th><th class="num">Runs</th><th>First</th><th>Last</th><th>Experiments</th><th>Latest run</th><th>Hint</th></tr></thead>
+  <tbody>{% for g in groups %}
+    <tr>
+      <td><span class="badge failed">{{ g.error_type }}</span></td><td class="nowrap">{{ g.model }}</td><td class="num">{{ g.count }}</td>
+      <td>{{ g.first_at | short_ts }}</td><td>{{ g.last_at | short_ts }}</td>
+      <td>{% for e in g.experiments %}<a href="/experiments/{{ e }}">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td><a href="/runs/{{ g.latest_run_id }}">run {{ g.latest_run_id }}</a></td>
+      <td>{{ g.hint or "" }}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}
+<div class="panel info">No failed runs.</div>
+{% endif %}
+{% endblock %}

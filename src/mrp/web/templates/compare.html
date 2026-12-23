@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, sim_badge %}
+{% block title %}Compare{% endblock %}
+{% block content %}
+<h1>Compare experiments {{ sim_badge(simulated) }}</h1>
+{% if error %}
+<div class="panel error">{{ error }} <a href="/">Back to the list</a></div>
+{% else %}
+<table>
+  <thead><tr><th></th>{% for e in c.experiments %}<th><a href="/experiments/{{ e.id }}">{{ e.id }}: {{ e.name }}</a></th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><td>Status</td>{% for e in c.experiments %}<td>{{ status_badge(e.status) }}</td>{% endfor %}</tr>
+    <tr><td>Config</td>{% for e in c.experiments %}<td><code>{{ e.config_hash[:12] }}</code></td>{% endfor %}</tr>
+    <tr><td>Rerun of</td>{% for e in c.experiments %}<td>{{ e.parent_id or "-" }}</td>{% endfor %}</tr>
+  </tbody>
+</table>
+
+<h2>Configuration</h2>
+{% if c.same_config %}
+<div class="panel info">Same configuration hash: the experiments ran the same snapshot.</div>
+{% else %}
+<table>
+  <thead><tr><th>Field</th>{% for e in c.experiments %}<th>{{ e.id }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for d in c.config_diff %}
+    <tr><td><code>{{ d.path }}</code></td>{% for v in d.values %}<td><code>{{ v | cfg }}</code></td>{% endfor %}</tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% for i in range(1, c.experiments | length) %}{% set a = c.agreements[i] %}{% set e = c.experiments[i] %}
+<h2>Experiment {{ e.id }} against {{ c.experiments[0].id }}</h2>
+<div class="panel {% if c.drift[i] %}warning{% else %}info{% endif %}">
+  {% if a.matched %}
+    <p><strong>{{ a.share | pct }}</strong> identical answers ({{ a.identical }} of {{ a.matched }} matched runs that both succeeded).</p>
+    <table>
+      <thead><tr><th>Model</th><th class="num">Identical answers</th></tr></thead>
+      <tbody>{% for model, pair in a.per_model.items() %}
+        <tr><td class="nowrap">{{ model }}</td><td class="num">{{ a.model_share(model) | pct }} ({{ pair[0] }}/{{ pair[1] }})</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% if a.differing %}
+    <details><summary>{{ a.differing | length }} runs with different answers</summary>
+      <ul>{% for d in a.differing %}
+        <li>{{ d.model }}, {{ d.prompt_id }}, repetition {{ d.repetition }}: <a href="/runs/{{ d.run_a }}">run {{ d.run_a }}</a> vs <a href="/runs/{{ d.run_b }}">run {{ d.run_b }}</a></li>
+      {% endfor %}</ul>
+    </details>
+    {% endif %}
+  {% else %}
+    <p class="muted">No matched runs succeeded in both experiments. Runs match on model, prompt, parameters without seed, and repetition.</p>
+  {% endif %}
+  {% if c.drift[i] %}<span class="badge warn">environment drift</span>
+    <ul>{% for d in c.drift[i] %}<li>{{ d.field }}: <code>{{ d.old }}</code> → <code>{{ d.new }}</code></li>{% endfor %}</ul>
+  {% else %}<p>No environment drift recorded.</p>{% endif %}
+</div>
+{% endfor %}
+
+<h2>Per model</h2>
+<p class="muted">One row per experiment for each model. Changes are against experiment {{ c.experiments[0].id }}; latency medians leave out cold starts.</p>
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th>Model</th><th>Experiment</th><th class="num">Runs</th><th class="num">OK</th><th class="num">Pass rate</th><th class="num">TTFT</th><th class="num">Duration</th>
+    <th class="num">Tokens/s</th><th class="num">Cold load</th><th class="num">GPU peak</th><th class="num">RAM peak</th><th class="num">Outside GPU</th>
+    <th class="num">Δ pass rate</th><th class="num">Δ tokens/s</th>
+  </tr></thead>
+  <tbody>{% for row in c.aligned %}
+    {% for r in row.rows %}{% set d = row.deltas[loop.index0] %}{% set e = c.experiments[loop.index0] %}
+    <tr{% if loop.first %} class="group-start"{% endif %}>
+      <td class="nowrap">{% if loop.first %}{{ row.key[0] }}{% if row.key[1] %} ({{ row.key[1] }}){% endif %}{% endif %}</td>
+      <td><a href="/experiments/{{ e.id }}">{{ e.id }}</a></td>
+      {% if r %}
+      <td class="num">{{ r.runs }}</td><td class="num">{{ r.succeeded }}</td><td class="num">{{ r.pass_rate | pct }}</td>
+      <td class="num">{{ r.ttft_median_ms | ms }}</td><td class="num">{{ r.duration_median_ms | ms }}</td><td class="num">{{ r.gen_tps_median | number }}</td>
+      <td class="num">{{ r.cold_load_median_ms | ms }}</td><td class="num">{{ r.gpu_mem_peak_mb | mb }}</td><td class="num">{{ r.ram_peak_mb | mb }}</td><td class="num">{{ r.offload_share | pct(0) }}</td>
+      {% else %}<td colspan="10" class="muted">not in this experiment</td>{% endif %}
+      <td class="num">{% if not loop.first %}{{ d.pass_rate | signed_pct_points if d else "-" }}{% endif %}</td>
+      <td class="num">{% if not loop.first %}{% if d and d.gen_tps_pct is not none %}{{ d.gen_tps_pct | signed }}%{% else %}-{% endif %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}
