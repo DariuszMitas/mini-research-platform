@@ -8,6 +8,8 @@ Researchers describe an experiment in a YAML file: models, prompts, inference pa
 
 The platform runs on one machine with one GPU. Results measured on an RTX 4090 are in [Measured results](#measured-results-real-mode).
 
+![Experiment list in real mode: model comparisons, their reruns and a temperature sweep on an RTX 4090, with status, run counts, configuration hashes and the worker list](docs/images/experiment-list.webp)
+
 ## Why this project
 
 Researchers who run experiments on local models need, on a small scale, what a research cluster gives them on a large one: a record of exactly what ran and in which environment, a queue that neither loses nor repeats work, resource numbers they can trust, and failures they can investigate without rerunning everything. This project is a single-machine version of that: reproducible execution of local LLM experiments, a GPU-conscious job queue with failure recovery, checks of the environment before a run, and live resource monitoring.
@@ -188,6 +190,10 @@ Exit codes: 0 success, 1 a failed check or a refused action (for example cancell
 | Compare | `/compare?ids=1&ids=4` | Configuration differences, identical-answer share per model, environment drift, and per-model metrics side by side with changes |
 | Failures | `/failures` | Failed runs grouped by error type and model, with the hint and the latest run |
 | New experiment | `/experiments/new` | YAML editor prefilled from an example; errors are listed per field |
+
+<p align="center"><img src="docs/images/experiment-page.webp" width="640" alt="Experiment page of a real-mode rerun: reproducibility against the original (no environment drift, 72 of 72 identical answers), summary per model, tokens per second and pass-rate charts, GPU memory, host RAM and utilisation over time, the prompt-by-model matrix, configuration, environment fingerprint and timeline"></p>
+
+<p align="center"><em>Experiment page of a rerun of R1 on the RTX 4090. The Qwen4 Q4_K_M runs on the right of the memory chart reach 23.5 GB of GPU memory with 39% of the model outside it.</em></p>
 
 The header shows the mode, the worker state, the queue and the GPU. GPU numbers are device-level: they include every process on the GPU. In demo mode every page carries a `SIMULATED` label.
 
